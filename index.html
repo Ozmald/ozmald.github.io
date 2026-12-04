@@ -1,15 +1,17 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Меню Напитков</title>
+
     <style>
         body {
             margin: 0;
             padding: 3vh 4vw;
             height: 100vh;
-            overflow: hidden; 
+            overflow: hidden;
             box-sizing: border-box;
             font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
             color: #ffffff;
@@ -17,76 +19,126 @@
             flex-direction: column;
             justify-content: center;
         }
-        
+
+        /* Фоновое изображение */
         body::before {
             content: "";
             position: fixed;
-            top: -20px; left: -20px; right: -20px; bottom: -20px;
+            top: -20px;
+            left: -20px;
+            right: -20px;
+            bottom: -20px;
             background-image: url('image_3.jpg');
             background-size: cover;
             background-position: center;
             filter: blur(8px) brightness(0.25);
+            z-index: -2;
+        }
+
+        /* НОВОГОДНИЙ СНЕГ */
+        .snow-container {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
             z-index: -1;
         }
 
+        .snowflake {
+            position: absolute;
+            top: -10vh;
+            left: var(--left);
+            color: #ffffff;
+            font-size: var(--size);
+            opacity: var(--opacity);
+            filter: blur(var(--blur));
+            user-select: none;
+            animation: snowfall var(--duration) linear infinite;
+            animation-delay: var(--delay);
+            will-change: transform;
+        }
+
+        @keyframes snowfall {
+            0% {
+                transform: translate3d(0, -5vh, 0) rotate(0deg);
+            }
+
+            25% {
+                transform: translate3d(var(--drift), 25vh, 0) rotate(90deg);
+            }
+
+            50% {
+                transform: translate3d(0, 55vh, 0) rotate(180deg);
+            }
+
+            75% {
+                transform: translate3d(calc(var(--drift) * -1), 85vh, 0) rotate(270deg);
+            }
+
+            100% {
+                transform: translate3d(0, 115vh, 0) rotate(360deg);
+            }
+        }
+
+        /* Контейнер меню */
         .menu-container {
             max-width: 1400px;
             width: 100%;
             margin: 0 auto;
             column-count: 2;
-            column-gap: 6vw; 
+            column-gap: 6vw;
         }
 
         .menu-item {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 1.2vh 0 0.8vh 0; 
+            padding: 1.2vh 0 0.8vh 0;
             border-bottom: 1px solid rgba(255, 255, 255, 0.25);
             break-inside: avoid;
             margin-bottom: 0;
         }
 
-        .item-info { 
-            flex-grow: 1; 
-            padding-right: 20px; 
-            padding-left: 32px; 
+        .item-info {
+            flex-grow: 1;
+            padding-right: 20px;
+            padding-left: 32px;
             position: relative;
         }
 
-        .item-header { 
-            display: flex; 
-            align-items: baseline; 
-            margin-bottom: 0.2vh; 
+        .item-header {
+            display: flex;
+            align-items: baseline;
+            margin-bottom: 0.2vh;
         }
 
-        .item-num { 
+        .item-num {
             position: absolute;
             left: 0;
             top: 0;
-            font-weight: bold; 
-            font-size: 2.2vh; 
+            font-weight: bold;
+            font-size: 2.2vh;
             color: #ffffff;
         }
-        
-        .item-title { 
-            font-weight: bold; 
-            font-size: 2.8vh; 
-            letter-spacing: 0.5px; 
+
+        .item-title {
+            font-weight: bold;
+            font-size: 2.8vh;
+            letter-spacing: 0.5px;
             color: #ffffff;
         }
-        
-        .item-subtitle { 
-            font-size: 1.7vh; 
-            color: rgba(255, 255, 255, 0.75); 
-            letter-spacing: 0.3px; 
+
+        .item-subtitle {
+            font-size: 1.7vh;
+            color: rgba(255, 255, 255, 0.75);
+            letter-spacing: 0.3px;
         }
-        
-        /* Центрированные фиксированные контейнеры цен */
-        .item-price { 
-            font-weight: bold; 
-            font-size: 3.2vh; 
-            white-space: nowrap; 
+
+        /* Контейнер цен */
+        .item-price {
+            font-weight: bold;
+            font-size: 3.2vh;
+            white-space: nowrap;
             color: #ffffff;
             text-align: center;
             width: 180px;
@@ -121,50 +173,140 @@
             align-items: center;
             transition: all 0.3s;
         }
-        .toggle-btn:hover { 
-            background: rgba(255, 255, 255, 0.2); 
+
+        .toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
             transform: scale(1.05);
         }
 
         body.fake-fullscreen {
             position: fixed;
-            top: 0; left: 0; width: 100vw; height: 100vh;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
             z-index: 99999;
             padding: 4vh 5vw;
         }
+
+        /* Отключение анимации при системном запросе */
+        @media (prefers-reduced-motion: reduce) {
+            .snowflake {
+                animation: none;
+                display: none;
+            }
+        }
     </style>
 </head>
+
 <body>
 
+    <!-- Слой новогоднего снега -->
+    <div class="snow-container" id="snow-container"></div>
+
     <div class="controls">
-        <button class="toggle-btn" onclick="toggleFullScreen()" title="На весь экран">⛶</button>
+        <button class="toggle-btn"
+                onclick="toggleFullScreen()"
+                title="На весь экран">⛶</button>
     </div>
 
     <div class="menu-container" id="menu-list">
-        <div style="color: white; font-size: 2.5vh; text-align: center;">Загрузка меню...</div>
+        <div style="color: white; font-size: 2.5vh; text-align: center;">
+            Загрузка меню...
+        </div>
     </div>
 
     <script>
         const API_URL = 'https://script.google.com/macros/s/AKfycbzF7IkfZTrjTQMmgbyN9LFMEIJGd8SV8a1Yl_-T-OwzQzYhgpDnR5MCvYiLVsFET7Ry/exec';
 
-        document.addEventListener('DOMContentLoaded', loadMenuFromCloud);
+        document.addEventListener('DOMContentLoaded', function () {
+            loadMenuFromCloud();
+            createSnow();
+        });
 
+        /* СОЗДАНИЕ СНЕЖИНОК */
+        function createSnow() {
+            const container = document.getElementById('snow-container');
+
+            // Количество снежинок
+            const snowCount = 45;
+
+            for (let i = 0; i < snowCount; i++) {
+                const snowflake = document.createElement('div');
+
+                snowflake.className = 'snowflake';
+
+                // Разные размеры
+                const size = Math.random() * 16 + 7;
+
+                // Разная скорость падения
+                const duration = Math.random() * 16 + 14;
+
+                // Разная прозрачность
+                const opacity = Math.random() * 0.55 + 0.2;
+
+                // Разная степень размытия
+                const blur = Math.random() * 2.2;
+
+                // Покачивание при падении
+                const drift = Math.random() * 80 + 20;
+
+                snowflake.textContent = '❄';
+
+                snowflake.style.setProperty(
+                    '--left', Math.random() * 100 + 'vw'
+                );
+
+                snowflake.style.setProperty(
+                    '--size', size + 'px'
+                );
+
+                snowflake.style.setProperty(
+                    '--duration', duration + 's'
+                );
+
+                snowflake.style.setProperty(
+                    '--opacity', opacity
+                );
+
+                snowflake.style.setProperty(
+                    '--blur', blur + 'px'
+                );
+
+                snowflake.style.setProperty(
+                    '--drift', drift + 'px'
+                );
+
+                // Разное начальное положение анимации
+                snowflake.style.setProperty(
+                    '--delay', -(Math.random() * duration) + 's'
+                );
+
+                container.appendChild(snowflake);
+            }
+        }
+
+        /* ЗАГРУЗКА МЕНЮ ИЗ GOOGLE */
         function loadMenuFromCloud() {
             var xhr = new XMLHttpRequest();
+
             xhr.open('GET', API_URL, true);
+
             xhr.onload = function () {
                 if (xhr.status >= 200 && xhr.status < 300) {
                     try {
                         var data = JSON.parse(xhr.responseText);
                         var container = document.getElementById('menu-list');
+
                         container.innerHTML = '';
-                        
+
                         for (var index = 0; index < data.items.length; index++) {
                             var item = data.items[index];
                             var itemNumber = index + 1;
-                            
+
                             var div = document.createElement('div');
                             div.className = 'menu-item';
+
                             div.innerHTML =
                                 '<div class="item-info">' +
                                     '<span class="item-num">' + itemNumber + '.</span>' +
@@ -174,16 +316,20 @@
                                     '<div class="item-subtitle">' + (item.subtitle || '') + '</div>' +
                                 '</div>' +
                                 '<div class="item-price">' + (item.price || '') + '</div>';
+
                             container.appendChild(div);
                         }
+
                     } catch (e) {
                         console.error("Ошибка парсинга:", e);
                     }
                 }
             };
+
             xhr.send();
         }
 
+        /* ПОЛНОЭКРАННЫЙ РЕЖИМ */
         function toggleFullScreen() {
             if (!document.fullscreenElement) {
                 if (document.documentElement.requestFullscreen) {
@@ -197,9 +343,12 @@
                 if (document.exitFullscreen) {
                     document.exitFullscreen();
                 }
+
                 document.body.classList.remove('fake-fullscreen');
             }
         }
     </script>
+
 </body>
 </html>
+
