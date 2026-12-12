@@ -228,6 +228,7 @@ body::before {
     letter-spacing: 0.3px;
 }
 
+/* ЦЕНЫ */
 .item-price {
     font-weight: bold;
     font-size: 3.2vh;
@@ -242,13 +243,49 @@ body::before {
     gap: 15px;
 }
 
-/* КНОПКА */
+/* СКИДКА */
+.discount-price {
+    color: #ffffff;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.old-price {
+    position: relative;
+    display: inline-block;
+    color: rgba(255,255,255,0.75);
+    white-space: nowrap;
+    font-size: 0.85em;
+}
+
+/* Красная неровная линия */
+.old-price::after {
+    content: "";
+    position: absolute;
+    left: -3%;
+    top: 52%;
+    width: 106%;
+    height: 3px;
+    background: #e52b2b;
+    border-radius: 45% 20% 60% 30%;
+    transform: rotate(-4deg);
+    box-shadow: 0 1px 1px rgba(120,0,0,0.5);
+    clip-path: polygon(
+        0 35%, 12% 0, 27% 45%, 43% 15%,
+        59% 55%, 76% 10%, 90% 40%, 100% 20%,
+        100% 85%, 80% 100%, 62% 70%,
+        42% 100%, 22% 65%, 0 90%
+    );
+}
+
+/* ПАНЕЛЬ КНОПОК */
 .controls {
     position: fixed;
     top: 2vh;
     right: 2vw;
     display: flex;
     gap: 10px;
+    align-items: center;
     z-index: 1000;
 }
 
@@ -270,6 +307,24 @@ body::before {
 .toggle-btn:hover {
     background: rgba(255,255,255,0.2);
     transform: scale(1.05);
+}
+
+/* КНОПКА TEST */
+.test-btn {
+    width: auto;
+    min-width: 64px;
+    height: 46px;
+    padding: 0 15px;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+
+.test-btn.active {
+    background: rgba(190,35,35,0.9);
+    border-color: #ff7777;
+    box-shadow: 0 0 12px rgba(255,40,40,0.45);
 }
 
 body.fake-fullscreen {
@@ -300,12 +355,26 @@ body.fake-fullscreen {
 <!-- НОВОГОДНИЕ УКРАШЕНИЯ -->
 <div class="decor-container" id="decor-container"></div>
 
+<!-- КНОПКИ -->
 <div class="controls">
-    <button class="toggle-btn"
+    <button
+        class="toggle-btn test-btn"
+        id="test-button"
+        onclick="toggleTestMode()"
+        title="Включить тестовую воскресную скидку"
+        aria-pressed="false">
+        Test
+    </button>
+
+    <button
+        class="toggle-btn"
         onclick="toggleFullScreen()"
-        title="На весь экран">⛶</button>
+        title="На весь экран">
+        ⛶
+    </button>
 </div>
 
+<!-- МЕНЮ -->
 <div class="menu-container" id="menu-list">
     <div style="color:white;font-size:2.5vh;text-align:center;">
         Загрузка меню...
@@ -313,12 +382,19 @@ body.fake-fullscreen {
 </div>
 
 <script>
+
 const API_URL = 'https://script.google.com/macros/s/AKfycbzF7IkfZTrjTQMmgbyN9LFMEIJGd8SV8a1Yl_-T-OwzQzYhgpDnR5MCvYiLVsFET7Ry/exec';
+
+// Тестовый режим скидки
+let testMode = false;
 
 document.addEventListener('DOMContentLoaded', function() {
     loadMenuFromCloud();
     createSnow();
     createDecorations();
+
+    // Проверяем расписание каждые 30 секунд
+    setInterval(applyDiscounts, 30000);
 });
 
 /* СОЗДАНИЕ СНЕГА */
@@ -348,7 +424,6 @@ function createSnow() {
 function createDecorations() {
     const container = document.getElementById('decor-container');
 
-    // Шарики преимущественно по краям экрана
     const ornaments = [
         {x: 5, y: 12, size: 95, color: 'red'},
         {x: 17, y: 3, size: 48, color: 'gold'},
@@ -360,7 +435,7 @@ function createDecorations() {
         {x: 73, y: 89, size: 48, color: 'silver'}
     ];
 
-    ornaments.forEach((item, index) => {
+    ornaments.forEach(function(item) {
         const ball = document.createElement('div');
 
         ball.className = 'ornament ' + item.color;
@@ -372,7 +447,9 @@ function createDecorations() {
         ball.style.setProperty('--delay', (-Math.random() * 5) + 's');
         ball.style.setProperty('--blur', (1 + Math.random() * 3) + 'px');
         ball.style.setProperty('--opacity', 0.45 + Math.random() * 0.3);
-        ball.style.setProperty('--glow',
+
+        ball.style.setProperty(
+            '--glow',
             item.color === 'gold' ? 'rgba(255,190,70,0.5)' :
             item.color === 'red' ? 'rgba(255,50,50,0.4)' :
             'rgba(210,230,255,0.4)'
@@ -427,10 +504,20 @@ function loadMenuFromCloud() {
                             '</div>' +
                             '<div class="item-subtitle">' + (item.subtitle || '') + '</div>' +
                         '</div>' +
-                        '<div class="item-price">' + (item.price || '') + '</div>';
+                        '<div class="item-price"></div>';
+
+                    // Сохраняем исходную цену и название
+                    var priceElement = div.querySelector('.item-price');
+
+                    priceElement.dataset.originalPrice = item.price || '';
+                    priceElement.dataset.itemTitle = item.title || '';
+                    priceElement.textContent = item.price || '';
 
                     container.appendChild(div);
                 }
+
+                // Сразу проверяем скидку после загрузки
+                applyDiscounts();
 
             } catch (e) {
                 console.error("Ошибка парсинга:", e);
@@ -439,6 +526,107 @@ function loadMenuFromCloud() {
     };
 
     xhr.send();
+}
+
+/* РЕАЛЬНОЕ РАСПИСАНИЕ СКИДКИ */
+function isDiscountTime() {
+    const now = new Date();
+
+    const day = now.getDay();
+    const hour = now.getHours();
+
+    // Воскресенье с 11:00
+    if (day === 0 && hour >= 11) {
+        return true;
+    }
+
+    // Понедельник до 06:00
+    if (day === 1 && hour < 6) {
+        return true;
+    }
+
+    return false;
+}
+
+/* ПЕРЕКЛЮЧАТЕЛЬ TEST */
+function toggleTestMode() {
+    testMode = !testMode;
+
+    const button = document.getElementById('test-button');
+
+    button.classList.toggle('active', testMode);
+    button.setAttribute('aria-pressed', String(testMode));
+
+    button.title = testMode
+        ? 'Выключить тестовую воскресную скидку'
+        : 'Включить тестовую воскресную скидку';
+
+    applyDiscounts();
+}
+
+/* ПРИМЕНЕНИЕ СКИДОК */
+function applyDiscounts() {
+    // Акция работает по расписанию ИЛИ принудительно через Test
+    const active = isDiscountTime() || testMode;
+
+    const prices = document.querySelectorAll(
+        '.item-price[data-original-price]'
+    );
+
+    prices.forEach(function(priceElement) {
+        const originalPrice = priceElement.dataset.originalPrice;
+        const title = priceElement.dataset.itemTitle.toLowerCase();
+
+        // Только Guinness и Kilkenny
+        const isTarget =
+            title.includes('guinness') ||
+            title.includes('kilkenny');
+
+        // Обычный режим для остальных позиций
+        if (!active || !isTarget) {
+            priceElement.textContent = originalPrice;
+            return;
+        }
+
+        // Извлекаем числовую часть цены
+        const match = originalPrice.match(/\d+(?:[.,]\d+)?/);
+
+        if (!match) {
+            priceElement.textContent = originalPrice;
+            return;
+        }
+
+        const originalNumber = parseFloat(
+            match[0].replace(',', '.')
+        );
+
+        const discountedNumber = originalNumber / 2;
+
+        const separator = match[0].includes(',') ? ',' : '.';
+
+        const discountedText = String(discountedNumber)
+            .replace('.', separator);
+
+        // Скидочная цена
+        const discountedPrice = document.createElement('span');
+        discountedPrice.className = 'discount-price';
+
+        discountedPrice.textContent = originalPrice.replace(
+            match[0],
+            discountedText
+        );
+
+        // Старая цена с красной линией
+        const oldPrice = document.createElement('span');
+        oldPrice.className = 'old-price';
+        oldPrice.textContent = originalPrice;
+
+        // Сначала новая цена, затем старая
+        priceElement.replaceChildren(
+            discountedPrice,
+            oldPrice
+        );
+    });
 }
 
 /* ПОЛНОЭКРАННЫЙ РЕЖИМ */
@@ -455,9 +643,11 @@ function toggleFullScreen() {
         if (document.exitFullscreen) {
             document.exitFullscreen();
         }
+
         document.body.classList.remove('fake-fullscreen');
     }
 }
+
 </script>
 
 </body>
