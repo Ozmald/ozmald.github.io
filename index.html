@@ -280,7 +280,7 @@ body::before {
     height: 3.3px;
     border-radius: 45% 20% 60% 30%;
     transform-origin: center;
-    box-shadow: 0 1px 1px rgba(100,0,0,0.5);
+    box-shadow: 0 1px 1px rgba(100,0,0,0.35);
 }
 
 .old-price::before {
@@ -309,7 +309,7 @@ body::before {
     transform: translateY(-50%) rotate(-13deg);
 }
 
-/* ПАНЕЛЬ КНОПОК */
+/* КНОПКА ПОЛНОГО ЭКРАНА */
 .controls {
     position: fixed;
     top: 2vh;
@@ -340,24 +340,6 @@ body::before {
     transform: scale(1.05);
 }
 
-/* TEST */
-.test-btn {
-    width: auto;
-    min-width: 64px;
-    height: 46px;
-    padding: 0 15px;
-    border-radius: 24px;
-    font-size: 15px;
-    font-weight: bold;
-    letter-spacing: 0.5px;
-}
-
-.test-btn.active {
-    background: rgba(190,35,35,0.9);
-    border-color: #ff7777;
-    box-shadow: 0 0 12px rgba(255,40,40,0.45);
-}
-
 body.fake-fullscreen {
     position: fixed;
     top: 0;
@@ -380,19 +362,14 @@ body.fake-fullscreen {
 
 <body>
 
+<!-- СНЕГ -->
 <div class="snow-container" id="snow-container"></div>
+
+<!-- НОВОГОДНИЕ УКРАШЕНИЯ -->
 <div class="decor-container" id="decor-container"></div>
 
+<!-- КНОПКА ПОЛНОГО ЭКРАНА -->
 <div class="controls">
-    <button
-        class="toggle-btn test-btn"
-        id="test-button"
-        onclick="toggleTestMode()"
-        title="Включить тестовую воскресную скидку"
-        aria-pressed="false">
-        Test
-    </button>
-
     <button
         class="toggle-btn"
         onclick="toggleFullScreen()"
@@ -401,6 +378,7 @@ body.fake-fullscreen {
     </button>
 </div>
 
+<!-- МЕНЮ -->
 <div class="menu-container" id="menu-list">
     <div style="color:white;font-size:2.5vh;text-align:center;">
         Загрузка меню...
@@ -411,13 +389,12 @@ body.fake-fullscreen {
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbzF7IkfZTrjTQMmgbyN9LFMEIJGd8SV8a1Yl_-T-OwzQzYhgpDnR5MCvYiLVsFET7Ry/exec';
 
-let testMode = false;
-
 document.addEventListener('DOMContentLoaded', function() {
     loadMenuFromCloud();
     createSnow();
     createDecorations();
 
+    // Проверяем расписание каждые 30 секунд
     setInterval(applyDiscounts, 30000);
 });
 
@@ -482,6 +459,7 @@ function createDecorations() {
         container.appendChild(ball);
     });
 
+    // Мерцающие золотые огоньки
     for (let i = 0; i < 32; i++) {
         const light = document.createElement('div');
         light.className = 'bokeh';
@@ -498,7 +476,7 @@ function createDecorations() {
     }
 }
 
-/* ЗАГРУЗКА МЕНЮ */
+/* ЗАГРУЗКА МЕНЮ ИЗ GOOGLE */
 function loadMenuFromCloud() {
     var xhr = new XMLHttpRequest();
 
@@ -555,10 +533,12 @@ function isDiscountTime() {
     const day = now.getDay();
     const hour = now.getHours();
 
+    // Воскресенье с 11:00
     if (day === 0 && hour >= 11) {
         return true;
     }
 
+    // Понедельник до 06:00
     if (day === 1 && hour < 6) {
         return true;
     }
@@ -566,25 +546,9 @@ function isDiscountTime() {
     return false;
 }
 
-/* КНОПКА TEST */
-function toggleTestMode() {
-    testMode = !testMode;
-
-    const button = document.getElementById('test-button');
-
-    button.classList.toggle('active', testMode);
-    button.setAttribute('aria-pressed', String(testMode));
-
-    button.title = testMode
-        ? 'Выключить тестовую воскресную скидку'
-        : 'Включить тестовую воскресную скидку';
-
-    applyDiscounts();
-}
-
 /* ПРИМЕНЕНИЕ СКИДКИ */
 function applyDiscounts() {
-    const active = isDiscountTime() || testMode;
+    const active = isDiscountTime();
 
     const prices = document.querySelectorAll(
         '.item-price[data-original-price]'
@@ -594,6 +558,7 @@ function applyDiscounts() {
         const originalPrice = priceElement.dataset.originalPrice;
         const title = priceElement.dataset.itemTitle.toLowerCase();
 
+        // Только Guinness и Kilkenny
         const isTarget =
             title.includes('guinness') ||
             title.includes('kilkenny');
@@ -604,6 +569,7 @@ function applyDiscounts() {
             return;
         }
 
+        // Извлекаем числовую часть цены
         const match = originalPrice.match(/\d+(?:[.,]\d+)?/);
 
         if (!match) {
@@ -623,6 +589,7 @@ function applyDiscounts() {
         const discountedText = String(discountedNumber)
             .replace('.', separator);
 
+        // Новая цена
         const discountedPrice = document.createElement('span');
         discountedPrice.className = 'discount-price';
 
@@ -631,6 +598,7 @@ function applyDiscounts() {
             discountedText
         );
 
+        // Старая цена с карандашным крестом
         const oldPrice = document.createElement('span');
         oldPrice.className = 'old-price';
         oldPrice.textContent = originalPrice;
