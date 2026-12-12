@@ -230,6 +230,7 @@ body::before {
 
 /* ЦЕНЫ */
 .item-price {
+    position: relative;
     font-weight: bold;
     font-size: 3.2vh;
     white-space: nowrap;
@@ -240,42 +241,72 @@ body::before {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 15px;
 }
 
-/* СКИДКА */
+/* СЕТКА ЦЕН ПРИ СКИДКЕ */
+.item-price.has-discount {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: 0;
+}
+
 .discount-price {
+    grid-column: 1;
+    justify-self: end;
+    padding-right: 12px;
     color: #ffffff;
     font-weight: bold;
     white-space: nowrap;
 }
 
 .old-price {
+    grid-column: 2;
     position: relative;
     display: inline-block;
     color: rgba(255,255,255,0.75);
     white-space: nowrap;
     font-size: 0.85em;
+    padding: 3px 2px;
 }
 
-/* Красная неровная линия */
+/* КРАСНЫЙ КАРАНДАШНЫЙ КРЕСТ */
+.old-price::before,
 .old-price::after {
     content: "";
     position: absolute;
-    left: -3%;
-    top: 52%;
-    width: 106%;
-    height: 3px;
-    background: #e52b2b;
+    left: -5%;
+    top: 50%;
+    width: 110%;
+    height: 5px;
     border-radius: 45% 20% 60% 30%;
-    transform: rotate(-4deg);
-    box-shadow: 0 1px 1px rgba(120,0,0,0.5);
-    clip-path: polygon(
-        0 35%, 12% 0, 27% 45%, 43% 15%,
-        59% 55%, 76% 10%, 90% 40%, 100% 20%,
-        100% 85%, 80% 100%, 62% 70%,
-        42% 100%, 22% 65%, 0 90%
+    transform-origin: center;
+    box-shadow: 0 1px 1px rgba(100,0,0,0.5);
+}
+
+.old-price::before {
+    background: repeating-linear-gradient(
+        90deg,
+        #ed2929 0px,
+        #f04436 9px,
+        rgba(237,41,41,0.75) 13px,
+        #ed2929 18px,
+        transparent 21px,
+        #ed2929 23px
     );
+    transform: translateY(-50%) rotate(13deg);
+}
+
+.old-price::after {
+    height: 6px;
+    background: repeating-linear-gradient(
+        90deg,
+        #e52b2b 0px,
+        #ff4540 7px,
+        #d92121 14px,
+        transparent 17px,
+        #ed2929 20px
+    );
+    transform: translateY(-50%) rotate(-13deg);
 }
 
 /* ПАНЕЛЬ КНОПОК */
@@ -309,7 +340,7 @@ body::before {
     transform: scale(1.05);
 }
 
-/* КНОПКА TEST */
+/* TEST */
 .test-btn {
     width: auto;
     min-width: 64px;
@@ -349,13 +380,9 @@ body.fake-fullscreen {
 
 <body>
 
-<!-- СНЕГ -->
 <div class="snow-container" id="snow-container"></div>
-
-<!-- НОВОГОДНИЕ УКРАШЕНИЯ -->
 <div class="decor-container" id="decor-container"></div>
 
-<!-- КНОПКИ -->
 <div class="controls">
     <button
         class="toggle-btn test-btn"
@@ -374,7 +401,6 @@ body.fake-fullscreen {
     </button>
 </div>
 
-<!-- МЕНЮ -->
 <div class="menu-container" id="menu-list">
     <div style="color:white;font-size:2.5vh;text-align:center;">
         Загрузка меню...
@@ -385,7 +411,6 @@ body.fake-fullscreen {
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbzF7IkfZTrjTQMmgbyN9LFMEIJGd8SV8a1Yl_-T-OwzQzYhgpDnR5MCvYiLVsFET7Ry/exec';
 
-// Тестовый режим скидки
 let testMode = false;
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -393,7 +418,6 @@ document.addEventListener('DOMContentLoaded', function() {
     createSnow();
     createDecorations();
 
-    // Проверяем расписание каждые 30 секунд
     setInterval(applyDiscounts, 30000);
 });
 
@@ -420,7 +444,7 @@ function createSnow() {
     }
 }
 
-/* СОЗДАНИЕ ШАРИКОВ И ОГОНЬКОВ */
+/* ШАРИКИ И ОГОНЬКИ */
 function createDecorations() {
     const container = document.getElementById('decor-container');
 
@@ -458,7 +482,6 @@ function createDecorations() {
         container.appendChild(ball);
     });
 
-    // Мерцающие золотые огоньки
     for (let i = 0; i < 32; i++) {
         const light = document.createElement('div');
         light.className = 'bokeh';
@@ -475,7 +498,7 @@ function createDecorations() {
     }
 }
 
-/* ЗАГРУЗКА МЕНЮ ИЗ GOOGLE */
+/* ЗАГРУЗКА МЕНЮ */
 function loadMenuFromCloud() {
     var xhr = new XMLHttpRequest();
 
@@ -506,7 +529,6 @@ function loadMenuFromCloud() {
                         '</div>' +
                         '<div class="item-price"></div>';
 
-                    // Сохраняем исходную цену и название
                     var priceElement = div.querySelector('.item-price');
 
                     priceElement.dataset.originalPrice = item.price || '';
@@ -516,7 +538,6 @@ function loadMenuFromCloud() {
                     container.appendChild(div);
                 }
 
-                // Сразу проверяем скидку после загрузки
                 applyDiscounts();
 
             } catch (e) {
@@ -528,19 +549,16 @@ function loadMenuFromCloud() {
     xhr.send();
 }
 
-/* РЕАЛЬНОЕ РАСПИСАНИЕ СКИДКИ */
+/* РАСПИСАНИЕ СКИДКИ */
 function isDiscountTime() {
     const now = new Date();
-
     const day = now.getDay();
     const hour = now.getHours();
 
-    // Воскресенье с 11:00
     if (day === 0 && hour >= 11) {
         return true;
     }
 
-    // Понедельник до 06:00
     if (day === 1 && hour < 6) {
         return true;
     }
@@ -548,7 +566,7 @@ function isDiscountTime() {
     return false;
 }
 
-/* ПЕРЕКЛЮЧАТЕЛЬ TEST */
+/* КНОПКА TEST */
 function toggleTestMode() {
     testMode = !testMode;
 
@@ -564,9 +582,8 @@ function toggleTestMode() {
     applyDiscounts();
 }
 
-/* ПРИМЕНЕНИЕ СКИДОК */
+/* ПРИМЕНЕНИЕ СКИДКИ */
 function applyDiscounts() {
-    // Акция работает по расписанию ИЛИ принудительно через Test
     const active = isDiscountTime() || testMode;
 
     const prices = document.querySelectorAll(
@@ -577,21 +594,20 @@ function applyDiscounts() {
         const originalPrice = priceElement.dataset.originalPrice;
         const title = priceElement.dataset.itemTitle.toLowerCase();
 
-        // Только Guinness и Kilkenny
         const isTarget =
             title.includes('guinness') ||
             title.includes('kilkenny');
 
-        // Обычный режим для остальных позиций
         if (!active || !isTarget) {
+            priceElement.classList.remove('has-discount');
             priceElement.textContent = originalPrice;
             return;
         }
 
-        // Извлекаем числовую часть цены
         const match = originalPrice.match(/\d+(?:[.,]\d+)?/);
 
         if (!match) {
+            priceElement.classList.remove('has-discount');
             priceElement.textContent = originalPrice;
             return;
         }
@@ -607,7 +623,6 @@ function applyDiscounts() {
         const discountedText = String(discountedNumber)
             .replace('.', separator);
 
-        // Скидочная цена
         const discountedPrice = document.createElement('span');
         discountedPrice.className = 'discount-price';
 
@@ -616,12 +631,12 @@ function applyDiscounts() {
             discountedText
         );
 
-        // Старая цена с красной линией
         const oldPrice = document.createElement('span');
         oldPrice.className = 'old-price';
         oldPrice.textContent = originalPrice;
 
-        // Сначала новая цена, затем старая
+        priceElement.classList.add('has-discount');
+
         priceElement.replaceChildren(
             discountedPrice,
             oldPrice
